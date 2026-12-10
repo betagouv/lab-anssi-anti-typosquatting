@@ -12,6 +12,7 @@ import { litLaListeDeDomaines } from "../noyau/liste-de-domaines.ts";
 import {
   normaliseLUrl,
   normaliseLeNomDHote,
+  type DomaineNormalise,
 } from "../noyau/normalisation.ts";
 import { autoriseLeDomaine, domainesAutorises } from "./exceptions.ts";
 import { MODE_D_ALERTE } from "./configuration.ts";
@@ -93,10 +94,17 @@ const etatDeLaPageDAlerte = (url: string): EtatDeLOnglet => ({
   domaineImite: new URL(url).searchParams.get("domaineImite") ?? "",
 });
 
+const estUnDomaineReconnu = (visite: DomaineNormalise): boolean =>
+  indexDesDomainesLegitimes().domaines.has(visite.domaineEnregistrable);
+
 const etatDeLUrl = (url: string): EtatDeLOnglet => {
   if (estLaPageDAlerte(url)) return etatDeLaPageDAlerte(url);
-  if (normaliseLUrl(url) === null) return ETAT_NEUTRE;
-  return etatDuVerdict(analyseLUrl(indexDesDomainesLegitimes(), domainesExclus, url));
+  const visite = normaliseLUrl(url);
+  if (visite === null) return ETAT_NEUTRE;
+  return etatDuVerdict(
+    analyseLUrl(indexDesDomainesLegitimes(), domainesExclus, url),
+    estUnDomaineReconnu(visite),
+  );
 };
 
 const afficheLEtatSansBloquer = async (idDeLOnglet: number, etat: EtatDeLOnglet): Promise<void> => {
@@ -141,7 +149,7 @@ const traiteLaNavigationAvantChargement = async (navigation: Navigation): Promis
   }
 
   const verdict = analyseLUrl(indexDesDomainesLegitimes(), domainesExclus, navigation.url);
-  const etat = etatDuVerdict(verdict);
+  const etat = etatDuVerdict(verdict, estUnDomaineReconnu(visite));
   etatPrevuParOnglet.set(navigation.tabId, { urlDemandee: navigation.url, etat });
 
   if (verdict?.severite !== "blocage") return;

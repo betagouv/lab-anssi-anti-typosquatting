@@ -80,20 +80,23 @@ où un blocage remplace la page par un interstitiel, reste disponible : passer
 `MODE_D_ALERTE` à `"page"` dans `src/arriere-plan/configuration.ts`.
 
 L'icône de l'extension reflète l'état de l'onglet, avec les couleurs système du DSFR :
-fond vert (`#18753C`) pour un domaine sans imitation détectée, orange (`#B34000`) pour
-un avertissement, rouge (`#CE0500`) avec un badge « ! » pour un blocage. Les pages qui
-ne sont pas du web gardent l'icône bleue d'origine. L'état est calculé avant le
-chargement puis appliqué une fois la navigation engagée : un domaine suspect qui
-redirige vers un autre site garde donc son icône orange. Les sources sont
-`ressources/icone-{sain,suspicion,alerte}.svg`, converties en PNG avec
+fond vert (`#18753C`) pour un site de la liste (« Site reconnu »), gris (`#666666`) pour
+un site hors de la liste qui n'en imite aucun (« Pas d'information sur ce site »),
+orange (`#B34000`) pour un avertissement, rouge (`#CE0500`) avec un badge « ! » pour un
+blocage. Les pages qui ne sont pas du web gardent l'icône bleue d'origine. L'état est
+calculé avant le chargement puis appliqué une fois la navigation engagée, en gardant le
+plus préoccupant des deux : un domaine suspect qui redirige vers un autre site garde son
+icône orange, et un site de la liste qui redirige vers un site inconnu passe au gris. Les
+sources sont `ressources/icone-{sain,inconnu,suspicion,alerte}.svg`, converties en PNG avec
 `inkscape ressources/icone-<etat>.svg --export-type=png -w <taille> -h <taille>
 --export-filename=public/icone/<etat>/<taille>.png`.
 
-Un clic sur l'icône ouvre la popup de l'onglet courant : une alerte (succès,
+Un clic sur l'icône ouvre la popup de l'onglet courant : une alerte (succès, neutre,
 avertissement ou erreur) résume le verdict des règles, et un accordéon « Détail de
 l'analyse » donne toutes les informations, y compris le résultat d'un modèle d'essai.
 Après une navigation interrompue, un bouton « Naviguer quand même » est proposé sous
-l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque. Le modèle a été entraîné sur les 27 634 domaines de la liste et des
+l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque ;
+l'alerte neutre, que le DSFR ne propose pas, reprend sa forme en gris. Le modèle a été entraîné sur les 27 634 domaines de la liste et des
 exemples synthétiques ; son score est exploratoire. Les règles seules continuent de
 déclencher les blocages et avertissements. Le calcul est local et le modèle est chargé
 uniquement à l'ouverture de la fenêtre.

@@ -177,11 +177,30 @@ describe("L'arrière-plan en mode page", () => {
     expect(parametres?.get("classe")).toBe("sous-domaine-trompeur");
   });
 
-  it("affiche l'icône verte sur un domaine sain, sans badge", async () => {
+  it("affiche l'icône verte sur un domaine de la liste, sans badge", async () => {
     await navigueEtEngage("https://www.belley.fr/mairie");
 
     expect(iconeAffichee()).toBe("/icone/sain/16.png");
     expect(badge.setBadgeText).toHaveBeenLastCalledWith({ tabId: ONGLET, text: "" });
+    expect(badge.setTitle).toHaveBeenLastCalledWith({ tabId: ONGLET, title: "Site reconnu" });
+  });
+
+  it("affiche l'icône grise sur un domaine inconnu, sans badge", async () => {
+    await navigueEtEngage("https://www.mozilla.org/");
+
+    expect(iconeAffichee()).toBe("/icone/inconnu/16.png");
+    expect(badge.setBadgeText).toHaveBeenLastCalledWith({ tabId: ONGLET, text: "" });
+    expect(badge.setTitle).toHaveBeenLastCalledWith({
+      tabId: ONGLET,
+      title: "Pas d’information sur ce site",
+    });
+  });
+
+  it("n'affiche pas l'icône verte quand un site de la liste redirige vers un site inconnu", async () => {
+    await navigueVers("https://www.belley.fr/");
+    await engageLaNavigation("https://www.mozilla.org/");
+
+    expect(iconeAffichee()).toBe("/icone/inconnu/16.png");
   });
 
   it("affiche l'icône orange sans badge sur un domaine suspect, sans bloquer", async () => {
@@ -269,6 +288,7 @@ describe("L'arrière-plan en mode page", () => {
       expect(legitime.etat).toBe("analyse");
       if (legitime.etat !== "analyse") throw new Error("Résultat inattendu.");
       expect(legitime.regles).toBeNull();
+      expect(legitime.domaineReconnu).toBe(true);
       expect(legitime.modele?.correspondanceExacte).toBe(true);
 
       const alerte = await demandeLaComparaison(UN_SOUS_DOMAINE_TROMPEUR);
@@ -281,6 +301,7 @@ describe("L'arrière-plan en mode page", () => {
       expect(modeleSeul.etat).toBe("analyse");
       if (modeleSeul.etat !== "analyse") throw new Error("Résultat inattendu.");
       expect(modeleSeul.regles).toBeNull();
+      expect(modeleSeul.domaineReconnu).toBe(false);
       expect(modeleSeul.modele?.decision).toBe("suspect");
 
       expect((await demandeLaComparaison("https://belley.free.fr/")).etat).toBe("hors-perimetre");

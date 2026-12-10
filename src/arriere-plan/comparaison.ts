@@ -10,8 +10,8 @@ import { RechercheDeCandidats } from "../noyau/modele/recherche.ts";
 export type ResultatDeComparaison =
   | { readonly etat: "non-analysable"; readonly domaine: null }
   | { readonly etat: "hors-perimetre"; readonly domaine: string }
-  | { readonly etat: "analyse"; readonly domaine: string; readonly regles: Verdict | null;
-      readonly modele: PredictionDuModele | null };
+  | { readonly etat: "analyse"; readonly domaine: string; readonly domaineReconnu: boolean;
+      readonly regles: Verdict | null; readonly modele: PredictionDuModele | null };
 
 let recherche: RechercheDeCandidats | null = null;
 let chargementDuModele: Promise<{ modele: ModeleExporte; poids: Float32Array }> | null = null;
@@ -58,5 +58,11 @@ export const compareLesMethodes = async (
   } catch (erreur) {
     console.error("Prédiction expérimentale indisponible", erreur);
   }
-  return { etat: "analyse", domaine: visite.domaineEnregistrable, regles, modele: prediction };
+  return {
+    etat: "analyse",
+    domaine: visite.domaineEnregistrable,
+    domaineReconnu: index.domaines.has(visite.domaineEnregistrable),
+    regles,
+    modele: prediction,
+  };
 };
