@@ -20,6 +20,8 @@ const MOTS_DHAMECONNAGE: ReadonlySet<string> = new Set([
   "amende", "actualisation", "authentification", "identification", "portail",
 ]);
 
+const MARQUEURS_D_EXTENSION_DE_CONFIANCE: readonly string[] = ["gouv", "fr"];
+
 const SUFFIXES_INSTITUTIONNELS: ReadonlySet<string> = new Set([
   "gouv.fr", "gouv.nc", "gouv.pf", "asso.fr",
 ]);
@@ -155,37 +157,71 @@ const suffixeAbsorbeDansLEtiquette = (
 const suffixeDe = (domaine: string): string =>
   domaine.slice(domaine.indexOf(".") + 1);
 
+const estHorsDesExtensionsDeConfiance = (visite: DomaineNormalise): boolean =>
+  !SUFFIXES_DE_CONFIANCE.has(visite.suffixe);
+
+const selonLExtension = (
+  visite: DomaineNormalise,
+  domaineImite: string,
+): Reconnaissance | null =>
+  estHorsDesExtensionsDeConfiance(visite)
+    ? bloque(domaineImite)
+    : avertit(domaineImite);
+
 const permutationDeTld = (
   index: IndexDeRecherche,
   visite: DomaineNormalise,
 ): Reconnaissance | null => {
-  const imite =
-    premierDomaineLegitime(
-      index.parEtiquette,
-      visite.etiquette,
-      visite.domaineEnregistrable,
-    ) ?? suffixeAbsorbeDansLEtiquette(index, visite);
+  const memeEtiquette = premierDomaineLegitime(
+    index.parEtiquette,
+    visite.etiquette,
+    visite.domaineEnregistrable,
+  );
 
-  if (imite === null) return null;
+  if (memeEtiquette !== null) {
+    const usurpeUneInstitution =
+      SUFFIXES_INSTITUTIONNELS.has(suffixeDe(memeEtiquette)) &&
+      estHorsDesExtensionsDeConfiance(visite);
 
-  const usurpeUneInstitution =
-    SUFFIXES_INSTITUTIONNELS.has(suffixeDe(imite)) &&
-    !SUFFIXES_DE_CONFIANCE.has(visite.suffixe);
+    return usurpeUneInstitution || SUFFIXES_A_RISQUE.has(visite.suffixe)
+      ? bloque(memeEtiquette)
+      : avertit(memeEtiquette);
+  }
 
-  return usurpeUneInstitution || SUFFIXES_A_RISQUE.has(visite.suffixe)
-    ? bloque(imite)
-    : avertit(imite);
+  const suffixeAbsorbe = suffixeAbsorbeDansLEtiquette(index, visite);
+  return suffixeAbsorbe === null
+    ? null
+    : selonLExtension(visite, suffixeAbsorbe);
 };
+
+const detacheLesMarqueursColles = (token: string): string[] => {
+  for (const marqueur of MARQUEURS_D_EXTENSION_DE_CONFIANCE) {
+    if (token.length > marqueur.length && token.endsWith(marqueur)) {
+      return [
+        ...detacheLesMarqueursColles(token.slice(0, -marqueur.length)),
+        marqueur,
+      ];
+    }
+  }
+  return [token];
+};
+
+const tokensDeLEtiquette = (etiquette: string): string[] => {
+  const tokens = etiquette.split("-");
+  const dernier = tokens.pop()!;
+  return [...tokens, ...detacheLesMarqueursColles(dernier)];
+};
+
+const estUnIndiceDImitation = (token: string): boolean =>
+  MOTS_DHAMECONNAGE.has(token) ||
+  MARQUEURS_D_EXTENSION_DE_CONFIANCE.includes(token);
 
 const combosquat = (
   index: IndexDeRecherche,
   visite: DomaineNormalise,
 ): Reconnaissance | null => {
-  const tokens = visite.etiquette.split("-");
-  const contientUnMotDHameconnage = tokens.some((token) =>
-    MOTS_DHAMECONNAGE.has(token),
-  );
-  if (!contientUnMotDHameconnage) return null;
+  const tokens = tokensDeLEtiquette(visite.etiquette);
+  if (!tokens.some(estUnIndiceDImitation)) return null;
 
   const inclusions: string[] = [];
   for (let debut = 0; debut < tokens.length; debut++) {
@@ -193,7 +229,7 @@ const combosquat = (
       const inclusion = tokens.slice(debut, fin).join("-");
       if (inclusion === visite.etiquette) continue;
       if (inclusion.length < LONGUEUR_MINIMALE_POUR_UNE_INCLUSION) continue;
-      if (MOTS_DHAMECONNAGE.has(inclusion)) continue;
+      if (estUnIndiceDImitation(inclusion)) continue;
       if (MOTS_GENERIQUES.has(inclusion)) continue;
       inclusions.push(inclusion);
     }
@@ -207,15 +243,7 @@ const combosquat = (
       inclusion,
       visite.domaineEnregistrable,
     );
-    if (imite === null) continue;
-
-    const usurpeUneInstitution =
-      SUFFIXES_INSTITUTIONNELS.has(suffixeDe(imite)) &&
-      !SUFFIXES_DE_CONFIANCE.has(visite.suffixe);
-
-    return usurpeUneInstitution || SUFFIXES_A_RISQUE.has(visite.suffixe)
-      ? bloque(imite)
-      : avertit(imite);
+    if (imite !== null) return selonLExtension(visite, imite);
   }
 
   return null;

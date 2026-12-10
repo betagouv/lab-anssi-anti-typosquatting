@@ -52,7 +52,8 @@ blocage ou du simple avertissement :
 | Homoglyphe | `аmeli.fr` (cyrillique), `impots.g0uv.fr`, `arneli.fr` | Blocage |
 | Permutation de TLD | `impots.xyz`, `belley.xyz` | Blocage |
 | Permutation de TLD entre extensions de confiance | `belley.com` | Avertissement |
-| Combosquat | `mairie-belley-officiel.xyz` | Selon l'extension |
+| Permutation de TLD, suffixe collé dans le nom | `ameli-fr.com` | Blocage hors des extensions de confiance |
+| Combosquat : mot d'hameçonnage, « gouv » ou « fr » dans le nom | `mairie-belley-officiel.xyz`, `ameli-gouv.com` | Blocage hors des extensions de confiance |
 | Manipulation de séparateurs | `agglosaintnazaire.fr` | Avertissement |
 | Distance d'édition, homoglyphes ramenés (une inversion de deux lettres compte pour un écart) | `service-publlic.fr`, `service-pubilc.fr`, `servlce-pub1ic.fr` | Avertissement |
 
