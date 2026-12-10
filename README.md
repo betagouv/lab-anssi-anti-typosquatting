@@ -54,7 +54,7 @@ blocage ou du simple avertissement :
 | Permutation de TLD entre extensions de confiance | `belley.com` | Avertissement |
 | Combosquat | `mairie-belley-officiel.xyz` | Selon l'extension |
 | Manipulation de séparateurs | `agglosaintnazaire.fr` | Avertissement |
-| Distance d'édition | `service-publlic.fr` | Avertissement |
+| Distance d'édition (une inversion de deux lettres compte pour un écart) | `service-publlic.fr`, `service-pubilc.fr` | Avertissement |
 
 Un **blocage** interrompt la navigation avant toute redirection : l'onglet revient à la
 page précédente, un badge est posé et la popup de l'extension s'ouvre sur le domaine

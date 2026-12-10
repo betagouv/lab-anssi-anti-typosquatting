@@ -277,7 +277,7 @@ describe("L'arrière-plan en mode page", () => {
       expect(alerte.regles?.severite).toBe("blocage");
       expect(alerte.modele?.score).toEqual(expect.any(Number));
 
-      const modeleSeul = await demandeLaComparaison("https://lpileejanty.com/");
+      const modeleSeul = await demandeLaComparaison("https://lpiljeantyy.com/");
       expect(modeleSeul.etat).toBe("analyse");
       if (modeleSeul.etat !== "analyse") throw new Error("Résultat inattendu.");
       expect(modeleSeul.regles).toBeNull();
