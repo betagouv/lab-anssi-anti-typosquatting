@@ -12,6 +12,7 @@ belley.com | belley.fr | permutation-de-tld | avertissement
 ameli-fr.com | ameli.fr | permutation-de-tld | avertissement
 service-publlic.fr | service-public.fr | distance-d-edition | avertissement
 service-pubilc.fr | service-public.fr | distance-d-edition | avertissement
+servlce-pub1ic.fr | service-public.fr | distance-d-edition | avertissement
 impots-gouv.fr | impots.gouv.fr | distance-d-edition | avertissement
 impotsgouv.fr | impots.gouv.fr | distance-d-edition | avertissement
 bellley.fr | belley.fr | insertion | aucune
