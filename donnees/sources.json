@@ -26,5 +26,15 @@
     "recuperation": "saisie",
     "recupereLe": "2026-11-19",
     "fichier": "donnees/sources/mediametrie-2026-07.csv"
+  },
+  {
+    "id": "services-prioritaires",
+    "nom": "Services publics les plus imités par l'hameçonnage, saisis à la main",
+    "url": "https://github.com/betagouv/lab-anssi-anti-typosquatting",
+    "licence": "Apache-2.0",
+    "role": "legitime",
+    "recuperation": "saisie",
+    "recupereLe": "2026-12-10",
+    "fichier": "src/donnees/services-prioritaires.txt"
   }
 ]

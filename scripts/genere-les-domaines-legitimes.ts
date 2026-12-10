@@ -8,9 +8,10 @@ import { selectionneLesDomainesLegitimes } from "./selection.ts";
 import { adullact } from "./sources/adullact.ts";
 import { dpnt } from "./sources/dpnt.ts";
 import { mediametrie } from "./sources/mediametrie.ts";
+import { servicesPrioritaires } from "./sources/services-prioritaires.ts";
 import type { Source } from "./sources/types.ts";
 
-const SOURCES: readonly Source[] = [adullact, dpnt, mediametrie];
+const SOURCES: readonly Source[] = [adullact, dpnt, mediametrie, servicesPrioritaires];
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fichierGenere = join(racine, "src", "donnees", "domaines-legitimes.txt");
@@ -26,6 +27,7 @@ for (const source of SOURCES) {
   const selection = selectionneLesDomainesLegitimes(
     await source.litLesNomsDHote(),
     domainesExclus,
+    source.retientLesEtiquettesCourtes,
   );
   console.log(`Source : ${source.id}`);
   console.table(selection.comptes);

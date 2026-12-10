@@ -533,7 +533,7 @@ ambrugeat.fr;dpnt
 ambrumesnil.fr;adullact|dpnt
 ambutrix.fr;adullact|dpnt
 amecourt.info;adullact|dpnt
-ameli.fr;adullact|mediametrie
+ameli.fr;adullact|mediametrie|services-prioritaires
 amelie-les-bains.com;adullact
 amendes.gouv.fr;adullact
 amendeuix-oneix.com;dpnt
@@ -688,7 +688,7 @@ ansignan.fr;adullact|dpnt
 ansouis.fr;adullact|dpnt
 antagnac.fr;adullact|dpnt
 antai.fr;adullact
-antai.gouv.fr;adullact
+antai.gouv.fr;adullact|services-prioritaires
 anteuil.fr;adullact|dpnt
 anthy-sur-leman.fr;dpnt
 antibes-juanlespins.com;adullact|dpnt
@@ -702,7 +702,7 @@ antonne-trigonant.com;adullact|dpnt
 antraigues-asperjoc.fr;dpnt
 antraincommunaute.fr;adullact
 antran.fr;adullact|dpnt
-ants.gouv.fr;adullact
+ants.gouv.fr;adullact|services-prioritaires
 antully.fr;adullact|dpnt
 anvin-62134.com;adullact
 anzat-le-luguet.fr;adullact|dpnt
@@ -3145,6 +3145,7 @@ caen.fr;adullact|dpnt
 caenlamer.fr;adullact|dpnt
 caese.fr;adullact|dpnt
 caestre.fr;adullact|dpnt
+caf.fr;services-prioritaires
 cafe-de-la-famille.fr;adullact
 cagiregaronnesalat.fr;adullact|dpnt
 cagnac-les-mines.fr;adullact|dpnt
@@ -9510,7 +9511,7 @@ imaj32.fr;adullact
 imling.fr;adullact|dpnt
 immobilier-etat.gouv.fr;adullact
 impactco2.fr;adullact
-impots.gouv.fr;adullact|mediametrie
+impots.gouv.fr;adullact|mediametrie|services-prioritaires
 inalco.fr;adullact
 inao.gouv.fr;adullact
 incarville.fr;adullact|dpnt
@@ -24835,7 +24836,7 @@ urimenil.fr;adullact|dpnt
 urologie-mondor.fr;adullact
 urrugne.fr;adullact|dpnt
 urschenheim.fr;adullact|dpnt
-urssaf.fr;adullact
+urssaf.fr;adullact|services-prioritaires
 uruffe.fr;adullact|dpnt
 uruguayfrance.fr;adullact
 urval.fr;adullact|dpnt
