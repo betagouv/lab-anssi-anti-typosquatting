@@ -44,5 +44,8 @@ const litUneListeDeLApplication = (nomDuFichier: string): string[] =>
 export const listeLegitime = (): string[] =>
   litUneListeDeLApplication("domaines-legitimes.txt");
 
+export const servicesPrioritaires = (): string[] =>
+  litUneListeDeLApplication("services-prioritaires.txt");
+
 export const domainesExclus = (): Set<string> =>
   new Set(litUneListeDeLApplication("domaines-exclus.txt"));

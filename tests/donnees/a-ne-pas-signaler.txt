@@ -6,3 +6,8 @@ wikipedia.org
 mozilla.org
 laposte.net
 leboncoin.fr
+cat.fr
+cafe.fr
+arts.fr
+amelie.fr
+car-paiement.com

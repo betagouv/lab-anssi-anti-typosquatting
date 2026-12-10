@@ -56,6 +56,20 @@ blocage ou du simple avertissement :
 | Combosquat : mot d'hameçonnage, « gouv » ou « fr » dans le nom | `mairie-belley-officiel.xyz`, `ameli-gouv.com` | Blocage hors des extensions de confiance |
 | Manipulation de séparateurs | `agglosaintnazaire.fr` | Avertissement |
 | Distance d'édition, homoglyphes ramenés (une inversion de deux lettres compte pour un écart) | `service-publlic.fr`, `service-pubilc.fr`, `servlce-pub1ic.fr` | Avertissement |
+| Distance d'édition sur un service prioritaire au nom court | `imp0t.fr`, `imp0t-gouv.com`, `caf-paiement.com` | Avertissement, blocage avec indice hors des extensions de confiance |
+
+Les services de `src/donnees/services-prioritaires.txt` sont protégés même sous 8
+caractères, avec un écart toléré qui dépend de la longueur de leur nom et de la
+présence d'un indice (mot d'hameçonnage, « gouv » ou « fr » dans le nom, extension à
+risque) :
+
+| Nom du service | Sans indice | Avec indice |
+|---|---|---|
+| 6 lettres et plus (`impots`, `urssaf`) | 1 écart | 1 écart |
+| 5 lettres (`ameli`, `antai`) | rien | 1 écart |
+| 4 lettres et moins (`caf`, `ants`) | rien | homoglyphes seuls |
+
+Ainsi `cat.fr`, `amelie.fr` ou `car-paiement.com` ne sont pas signalés.
 
 Un **blocage** interrompt la navigation avant toute redirection : l'onglet revient à la
 page précédente, un badge est posé et la popup de l'extension s'ouvre sur le domaine
@@ -146,8 +160,9 @@ la liste ne couvre pas encore.
   collectivités dans le jeu de l'ANCT, dont la joignabilité n'est pas testée. Un site légitime absent peut
   donc être signalé, d'où le lien de signalement sur l'interstitiel.
 - **Les fautes de frappe sur les noms courts passent au travers.** La classe distance
-  d'édition exige une étiquette d'au moins 8 caractères : `amelii.fr` n'est pas détecté.
-  Abaisser ce seuil à 6 ferait passer les avertissements à tort de 8,2 % à 11,5 %.
+  d'édition exige une étiquette d'au moins 8 caractères, sauf pour les services
+  prioritaires : `bellry.fr` n'est pas détecté, ni `amelii.fr` sans indice. Abaisser ce
+  seuil à 6 ferait passer les avertissements à tort de 8,2 % à 11,5 %.
 
 ## Licence
 

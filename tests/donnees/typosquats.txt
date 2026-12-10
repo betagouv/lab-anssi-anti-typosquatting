@@ -18,6 +18,13 @@ impotsgouv.fr | impots.gouv.fr | combosquat | avertissement
 ameli-gouv.com | ameli.fr | combosquat | blocage
 ameli-remboursement.com | ameli.fr | combosquat | blocage
 impots-gouv.com | impots.gouv.fr | combosquat | blocage
+imp0t.fr | impots.gouv.fr | distance-d-edition | avertissement
+imptos.fr | impots.gouv.fr | distance-d-edition | avertissement
+ursaf.fr | urssaf.fr | distance-d-edition | avertissement
+imp0t-gouv.com | impots.gouv.fr | distance-d-edition | blocage
+caf-paiement.com | caf.fr | distance-d-edition | blocage
+ants-gouv.com | ants.gouv.fr | distance-d-edition | blocage
+amelli-paiement.com | ameli.fr | distance-d-edition | blocage
 bellley.fr | belley.fr | insertion | aucune
 amelii.fr | ameli.fr | insertion | aucune
 bellry.fr | belley.fr | faute-de-frappe | aucune

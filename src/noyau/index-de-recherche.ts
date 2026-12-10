@@ -5,6 +5,11 @@ import { indexeLeDomaine, type DomaineIndexe } from "./score.ts";
 const RATIO_MINIMAL_DE_BIGRAMMES_PARTAGES = 0.5;
 const ECART_DE_LONGUEUR_MAXIMAL = 4;
 
+export interface ServicePrioritaire {
+  readonly domaine: string;
+  readonly etiquetteRamenee: string;
+}
+
 export interface IndexDeRecherche {
   readonly domainesIndexes: readonly DomaineIndexe[];
   readonly positionsParBigramme: ReadonlyMap<string, readonly number[]>;
@@ -12,6 +17,7 @@ export interface IndexDeRecherche {
   readonly parEtiquette: ReadonlyMap<string, readonly string[]>;
   readonly parSquelette: ReadonlyMap<string, readonly string[]>;
   readonly parEtiquetteSansSeparateurs: ReadonlyMap<string, readonly string[]>;
+  readonly servicesPrioritaires: readonly ServicePrioritaire[];
 }
 
 export const sansSeparateurs = (etiquette: string): string =>
@@ -27,8 +33,22 @@ const ajoute = (
   else domaines.push(domaine);
 };
 
+const servicesPrioritairesDeLaListe = (
+  domainesPrioritaires: readonly string[],
+  domaines: ReadonlySet<string>,
+): ServicePrioritaire[] =>
+  domainesPrioritaires
+    .filter((domaine) => domaines.has(domaine))
+    .flatMap((domaine) => {
+      const normalise = normaliseLeNomDHote(domaine);
+      return normalise === null
+        ? []
+        : [{ domaine, etiquetteRamenee: squelette(normalise.etiquette) }];
+    });
+
 export const construisLIndexDeRecherche = (
   domaines: readonly string[],
+  domainesPrioritaires: readonly string[] = [],
 ): IndexDeRecherche => {
   const domainesIndexes = domaines.map(indexeLeDomaine);
   const positionsParBigramme = new Map<string, number[]>();
@@ -58,13 +78,19 @@ export const construisLIndexDeRecherche = (
     );
   }
 
+  const ensembleDesDomaines = new Set(domaines);
+
   return {
     domainesIndexes,
     positionsParBigramme,
-    domaines: new Set(domaines),
+    domaines: ensembleDesDomaines,
     parEtiquette,
     parSquelette,
     parEtiquetteSansSeparateurs,
+    servicesPrioritaires: servicesPrioritairesDeLaListe(
+      domainesPrioritaires,
+      ensembleDesDomaines,
+    ),
   };
 };
 

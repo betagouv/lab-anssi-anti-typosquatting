@@ -189,4 +189,67 @@ describe("L'analyse d'une URL", () => {
       expect(analyse(["belley.fr"], "https://bellry.fr/")).toBeNull();
     });
   });
+
+  describe("sur un service prioritaire au nom court", () => {
+    const PRIORITAIRES = ["impots.gouv.fr", "ameli.fr", "caf.fr"];
+    const analyseAvecPrioritaires = (url: string) =>
+      analyseLUrl(
+        construisLIndexDeRecherche([...PRIORITAIRES, "belley.fr"], PRIORITAIRES),
+        SANS_EXCLUSION,
+        url,
+      );
+
+    it.each(["imp0t.fr", "imptos.fr", "impot.com"])(
+      "avertit d'un seul écart sans autre indice, à partir de 6 lettres : %s",
+      (domaine) => {
+        const verdict = analyseAvecPrioritaires(`https://${domaine}/`);
+        expect(verdict?.severite).toBe("avertissement");
+        expect(verdict?.classe).toBe("distance-d-edition");
+        expect(verdict?.domaineImite).toBe("impots.gouv.fr");
+      },
+    );
+
+    it.each([
+      ["imp0t-gouv.com", "impots.gouv.fr"],
+      ["impot-paiement.com", "impots.gouv.fr"],
+      ["ame1i-paiement.com", "ameli.fr"],
+      ["amelli-gouv.com", "ameli.fr"],
+      ["caf-paiement.com", "caf.fr"],
+      ["cаf-paiement.com", "caf.fr"],
+      ["imp0t.xyz", "impots.gouv.fr"],
+    ])("bloque avec un indice hors des extensions de confiance : %s", (domaine, imite) => {
+      const verdict = analyseAvecPrioritaires(`https://${domaine}/`);
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.domaineImite).toBe(imite);
+    });
+
+    it("avertit seulement avec un indice sous une extension de confiance", () => {
+      expect(analyseAvecPrioritaires("https://caf-paiement.fr/")?.severite).toBe(
+        "avertissement",
+      );
+    });
+
+    it.each(["amelie.fr", "cat.fr", "cafe.fr"])(
+      "exige un indice sous 6 lettres : %s",
+      (domaine) => {
+        expect(analyseAvecPrioritaires(`https://${domaine}/`)).toBeNull();
+      },
+    );
+
+    it.each(["car-paiement.com", "c4f-paiement.com"])(
+      "ne tolère que les homoglyphes jusqu'à 4 lettres, même avec un indice : %s",
+      (domaine) => {
+        expect(analyseAvecPrioritaires(`https://${domaine}/`)).toBeNull();
+      },
+    );
+
+    it("ne cherche pas le service dans un nom composé sans indice", () => {
+      expect(analyseAvecPrioritaires("https://cat-photos.com/")).toBeNull();
+    });
+
+    it("laisse les autres noms courts aux seuils habituels", () => {
+      expect(analyseAvecPrioritaires("https://bellry.fr/")).toBeNull();
+      expect(analyseAvecPrioritaires("https://bellry-paiement.com/")).toBeNull();
+    });
+  });
 });
