@@ -198,6 +198,12 @@ describe("L'analyse d'une URL", () => {
       expect(verdict?.domaineImite).toBe("service-public.fr");
     });
 
+    it("compte aussi l'écart sans ramener les homoglyphes, qu'une omission peut créer", () => {
+      const verdict = analyse(["mairie-ranspach.fr"], "https://mairie-rnspach.fr/");
+      expect(verdict?.classe).toBe("distance-d-edition");
+      expect(verdict?.domaineImite).toBe("mairie-ranspach.fr");
+    });
+
     it("se tait sur un nom trop court pour être discriminant", () => {
       expect(analyse(["belley.fr"], "https://bellry.fr/")).toBeNull();
     });

@@ -264,6 +264,13 @@ const separateur = (
     ),
   );
 
+const telQuel = (domaine: string): string => domaine;
+
+const FORMES_COMPAREES: readonly ((domaine: string) => string)[] = [
+  telQuel,
+  squeletteDuNomDHote,
+];
+
 const fauteDeFrappe = (
   index: IndexDeRecherche,
   visite: DomaineNormalise,
@@ -272,21 +279,24 @@ const fauteDeFrappe = (
     return null;
   }
 
-  const visiteRamenee = squeletteDuNomDHote(visite.domaineEnregistrable);
   let meilleur: { domaine: string; distance: number } | null = null;
 
-  for (const candidat of chercheLesCandidats(index, indexeLeDomaine(visiteRamenee))) {
-    if (candidat.domaine === visite.domaineEnregistrable) continue;
+  for (const forme of FORMES_COMPAREES) {
+    const visiteSousCetteForme = forme(visite.domaineEnregistrable);
 
-    const distance = distanceDeDamerauLevenshtein(
-      visiteRamenee,
-      squeletteDuNomDHote(candidat.domaine),
-      DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE,
-    );
-    if (distance > DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE) continue;
+    for (const candidat of chercheLesCandidats(index, indexeLeDomaine(visiteSousCetteForme))) {
+      if (candidat.domaine === visite.domaineEnregistrable) continue;
 
-    if (meilleur === null || distance < meilleur.distance) {
-      meilleur = { domaine: candidat.domaine, distance };
+      const distance = distanceDeDamerauLevenshtein(
+        visiteSousCetteForme,
+        forme(candidat.domaine),
+        DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE,
+      );
+      if (distance > DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE) continue;
+
+      if (meilleur === null || distance < meilleur.distance) {
+        meilleur = { domaine: candidat.domaine, distance };
+      }
     }
   }
 
