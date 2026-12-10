@@ -31,6 +31,7 @@ Pour charger l'extension à la main : `npm run build:all`, puis
 | `npm run test:complet` | Tests, liste légitime entière — ce que lance la CI |
 | `npm run typecheck` / `lint` | TypeScript strict, ESLint typé |
 | `npm run genere:domaines` | Régénère la liste légitime |
+| `npm run genere:confusables` | Régénère la table des homoglyphes Unicode |
 | `npm run lint:ext` | `web-ext lint` sur le paquet Firefox |
 
 ## Comment ça marche
@@ -96,6 +97,16 @@ l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque
 exemples synthétiques ; son score est exploratoire. Les règles seules continuent de
 déclencher les blocages et avertissements. Le calcul est local et le modèle est chargé
 uniquement à l'ouverture de la fenêtre.
+
+Les homoglyphes sont ramenés à leur forme latine par les [confusables Unicode][uts39]
+(UTS #39, version 18.0.0). Le fichier `confusables.txt` est versionné tel quel dans
+`donnees/snapshots/unicode-confusables.txt` ; `npm run genere:confusables` en tire `src/noyau/confusables-unicode.ts`,
+qui ne garde que les 461 caractères admis dans un nom de domaine et ramenés à des lettres
+ou chiffres ASCII. Quelques lettres qu'Unicode rattache à une lettre latine rare (`к`,
+`т`, `м`, `ε`…) et les confusions entre caractères ASCII (`0`/`o`, `rn`/`m`) sont
+ajoutées à la main dans `src/noyau/confusables.ts`. Pour passer à une nouvelle version
+d'Unicode, remplacer le snapshot et relancer la commande ; un test vérifie que la table
+correspond au snapshot.
 
 Trois invariants : un domaine de la liste légitime n'est jamais signalé, un domaine
 explicitement exclu non plus, et le domaine désigné comme imité appartient toujours à la
@@ -167,5 +178,7 @@ la liste ne couvre pas encore.
 ## Licence
 
 Apache-2.0. La police Marianne est distribuée avec le [DSFR][dsfr] sous licence Etalab 2.0.
+Les confusables Unicode sont distribués sous la licence Unicode (Unicode License v3).
 
 [dsfr]: https://github.com/GouvernementFR/dsfr
+[uts39]: https://www.unicode.org/reports/tr39/

@@ -73,6 +73,19 @@ describe("L'analyse d'une URL", () => {
       );
     });
 
+    it("bloque un caractère que seule la table Unicode connaît", () => {
+      const verdict = analyse(["ameli.fr"], "https://\u0251meli.fr/");
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.classe).toBe("homoglyphe");
+      expect(verdict?.domaineImite).toBe("ameli.fr");
+    });
+
+    it("bloque un caractère que la table Unicode rattache à une lettre rare", () => {
+      const verdict = analyse(["impots.gouv.fr"], "https://impo\u0442s.fr/");
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.domaineImite).toBe("impots.gouv.fr");
+    });
+
     it("ne bloque pas une graphie accentuée légitime", () => {
       const verdict = analyse(["mairie-luce.fr"], "https://mairie-lucé.fr/");
       expect(verdict?.severite).not.toBe("blocage");
