@@ -4,6 +4,7 @@ import {
   chercheLesCandidats,
   sansSeparateurs,
   type IndexDeRecherche,
+  type ServicePrioritaire,
 } from "./index-de-recherche.ts";
 import type { DomaineNormalise } from "./normalisation.ts";
 import { indexeLeDomaine, scoreDeSuspicion } from "./score.ts";
@@ -11,6 +12,8 @@ import { indexeLeDomaine, scoreDeSuspicion } from "./score.ts";
 const LONGUEUR_MINIMALE_POUR_UNE_INCLUSION = 5;
 const LONGUEUR_MINIMALE_POUR_UNE_FAUTE_DE_FRAPPE = 8;
 const DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE = 1;
+const LONGUEUR_MINIMALE_DUN_SERVICE_RECONNU_SANS_INDICE = 6;
+const LONGUEUR_MINIMALE_DUN_SERVICE_POUR_TOLERER_UN_ECART = 5;
 const LONGUEUR_MAXIMALE_DUNE_SEQUENCE_DE_LABELS = 4;
 
 const MOTS_DHAMECONNAGE: ReadonlySet<string> = new Set([
@@ -290,6 +293,60 @@ const fauteDeFrappe = (
   return avertit(meilleur?.domaine ?? null);
 };
 
+const ecartTolerePour = (
+  service: ServicePrioritaire,
+  avecUnIndice: boolean,
+): number | null => {
+  const longueur = service.etiquetteRamenee.length;
+  if (!avecUnIndice) {
+    return longueur >= LONGUEUR_MINIMALE_DUN_SERVICE_RECONNU_SANS_INDICE ? 1 : null;
+  }
+  return longueur >= LONGUEUR_MINIMALE_DUN_SERVICE_POUR_TOLERER_UN_ECART ? 1 : 0;
+};
+
+const servicePrioritaireProche = (
+  index: IndexDeRecherche,
+  etiquetteRamenee: string,
+  avecUnIndice: boolean,
+): string | null =>
+  index.servicesPrioritaires.find((service) => {
+    const ecartTolere = ecartTolerePour(service, avecUnIndice);
+    return (
+      ecartTolere !== null &&
+      distanceDeDamerauLevenshtein(
+        etiquetteRamenee,
+        service.etiquetteRamenee,
+        ecartTolere,
+      ) <= ecartTolere
+    );
+  })?.domaine ?? null;
+
+const imitationDUnServicePrioritaire = (
+  index: IndexDeRecherche,
+  visite: DomaineNormalise,
+): Reconnaissance | null => {
+  const etiquetteRamenee = squelette(visite.etiquette);
+  const tokens = tokensDeLEtiquette(etiquetteRamenee);
+  const contientUnMotIndice = tokens.some(estUnIndiceDImitation);
+
+  if (!contientUnMotIndice) {
+    const sousUneExtensionARisque = SUFFIXES_A_RISQUE.has(visite.suffixe);
+    const imite = servicePrioritaireProche(
+      index,
+      etiquetteRamenee,
+      sousUneExtensionARisque,
+    );
+    return sousUneExtensionARisque ? bloque(imite) : avertit(imite);
+  }
+
+  for (const token of tokens.filter((token) => !estUnIndiceDImitation(token))) {
+    const imite = servicePrioritaireProche(index, token, true);
+    if (imite !== null) return selonLExtension(visite, imite);
+  }
+
+  return null;
+};
+
 const CLASSES: readonly {
   classe: ClasseDeMutation;
   reconnait: (
@@ -302,6 +359,7 @@ const CLASSES: readonly {
   { classe: "permutation-de-tld", reconnait: permutationDeTld },
   { classe: "combosquat", reconnait: combosquat },
   { classe: "separateur", reconnait: separateur },
+  { classe: "distance-d-edition", reconnait: imitationDUnServicePrioritaire },
   { classe: "distance-d-edition", reconnait: fauteDeFrappe },
 ];
 

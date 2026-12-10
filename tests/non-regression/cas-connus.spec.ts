@@ -5,11 +5,12 @@ import { construisLIndexDeRecherche } from "../../src/noyau/index-de-recherche.t
 import {
   domainesExclus,
   listeLegitime,
+  servicesPrioritaires,
   litLesTyposquats,
   litUnJeuDeDomaines,
 } from "../donnees/lecture.ts";
 
-const index = construisLIndexDeRecherche(listeLegitime());
+const index = construisLIndexDeRecherche(listeLegitime(), servicesPrioritaires());
 const exclus = domainesExclus();
 
 const verdictPour = (domaine: string) =>

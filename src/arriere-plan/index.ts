@@ -2,6 +2,7 @@ import browser from "webextension-polyfill";
 
 import domainesExclusBruts from "../donnees/domaines-exclus.txt?raw";
 import domainesLegitimesBruts from "../donnees/domaines-legitimes.txt?raw";
+import servicesPrioritairesBruts from "../donnees/services-prioritaires.txt?raw";
 import { analyseLUrl, type Verdict } from "../noyau/detection.ts";
 import {
   construisLIndexDeRecherche,
@@ -38,6 +39,7 @@ let indexDeRecherche: IndexDeRecherche | null = null;
 const indexDesDomainesLegitimes = (): IndexDeRecherche => {
   indexDeRecherche ??= construisLIndexDeRecherche(
     litLaListeDeDomaines(domainesLegitimesBruts),
+    litLaListeDeDomaines(servicesPrioritairesBruts),
   );
   return indexDeRecherche;
 };
