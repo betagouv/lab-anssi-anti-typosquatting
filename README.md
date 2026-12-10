@@ -39,7 +39,7 @@ Pour charger l'extension à la main : `npm run build:all`, puis
 son domaine enregistrable — `www.belley.fr` et `mairie.belley.fr` deviennent `belley.fr` —
 puis comparé à une liste de domaines publics embarquée dans le paquet.
 
-Un index inversé de bigrammes ramène les 27 633 comparaisons à environ 252 candidats
+Un index inversé de bigrammes ramène les 27 634 comparaisons à environ 252 candidats
 avant tout calcul de distance. Compter : 250 ms pour construire l'index une fois par
 vie du service worker, puis 1 à 2 ms par navigation.
 
@@ -78,7 +78,7 @@ Un clic sur l'icône ouvre la popup de l'onglet courant : une alerte (succès,
 avertissement ou erreur) résume le verdict des règles, et un accordéon « Détail de
 l'analyse » donne toutes les informations, y compris le résultat d'un modèle d'essai.
 Après une navigation interrompue, un bouton « Naviguer quand même » est proposé sous
-l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque. Le modèle a été entraîné sur les 27 633 domaines de la liste et des
+l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque. Le modèle a été entraîné sur les 27 634 domaines de la liste et des
 exemples synthétiques ; son score est exploratoire. Les règles seules continuent de
 déclencher les blocages et avertissements. Le calcul est local et le modèle est chargé
 uniquement à l'ouverture de la fenêtre.
@@ -100,7 +100,7 @@ L'entraînement, l'export du modèle d'essai et sa vérification sont décrits d
 npm run genere:domaines
 ```
 
-Le script part de trois sources, déclarées avec leur licence dans `donnees/sources.json` :
+Le script part de quatre sources, déclarées avec leur licence dans `donnees/sources.json` :
 
 - le fichier `urls.txt` du dépôt [`dinum/noms-de-domaine-organismes-secteur-public`][adullact],
   qui ne liste que des domaines répondant en HTTP 200. La forge bloque les scripts : le
@@ -109,11 +109,14 @@ Le script part de trois sources, déclarées avec leur licence dans `donnees/sou
   téléchargée à chaque génération ;
 - le [top 50 des marques les plus visitées en France][mediametrie] (Médiamétrie//NetRatings,
   juillet 2026), dont le domaine principal de chaque marque est saisi à la main dans
-  `donnees/sources/mediametrie-2026-07.csv`.
+  `donnees/sources/mediametrie-2026-07.csv` ;
+- les services publics les plus imités par l'hameçonnage, saisis à la main dans
+  `src/donnees/services-prioritaires.txt`. Leur nom est gardé même sous 4 caractères
+  (`caf.fr`), seuil qui écarte les autres sources.
 
 Il normalise les noms en domaine enregistrable, écarte les suffixes privés de la Public
 Suffix List et les plateformes listées dans `src/donnees/domaines-exclus.txt`. Résultat :
-27 633 domaines, 149 Ko compressés. Les plateformes de la liste d'exclusion écartent aussi
+27 634 domaines, 149 Ko compressés. Les plateformes de la liste d'exclusion écartent aussi
 des marques du classement (Google, Facebook, YouTube, Instagram, LinkedIn, X).
 
 `src/donnees/domaines-exclus.txt` est en revanche **maintenu à la main**. Il écarte les
@@ -129,7 +132,7 @@ La CI vérifie que la liste versionnée est identique à celle que produit le sc
 
 ## Ce que l'extension ne sait pas faire
 
-Les chiffres ci-dessous sont mesurés en évaluant chacun des 27 633 domaines de la liste
+Les chiffres ci-dessous sont mesurés en évaluant chacun des 27 634 domaines de la liste
 **comme s'il en était absent** — c'est-à-dire la situation d'un site public légitime que
 la liste ne couvre pas encore.
 

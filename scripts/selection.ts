@@ -16,6 +16,7 @@ export interface Comptes {
 export const selectionneLesDomainesLegitimes = (
   candidats: readonly NomDHoteCandidat[],
   domainesExclus: ReadonlySet<string>,
+  retientLesEtiquettesCourtes = false,
 ): { domainesLegitimes: string[]; comptes: Comptes } => {
   const comptes: Comptes = {
     lignes: candidats.length,
@@ -51,7 +52,9 @@ export const selectionneLesDomainesLegitimes = (
       continue;
     }
 
-    if (normalise.etiquette.length < LONGUEUR_MINIMALE_DETIQUETTE) {
+    const etiquetteTropCourte =
+      normalise.etiquette.length < LONGUEUR_MINIMALE_DETIQUETTE;
+    if (etiquetteTropCourte && !retientLesEtiquettesCourtes) {
       comptes.etiquettesTropCourtes++;
       continue;
     }

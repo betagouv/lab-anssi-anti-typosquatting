@@ -5,5 +5,6 @@ export interface NomDHoteCandidat {
 
 export interface Source {
   readonly id: string;
+  readonly retientLesEtiquettesCourtes?: boolean;
   readonly litLesNomsDHote: () => Promise<NomDHoteCandidat[]>;
 }

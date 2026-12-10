@@ -1,0 +1,9 @@
+# Services publics les plus imités par l'hameçonnage. Ils sont protégés même
+# quand leur nom est court : une seule lettre d'écart suffit à les signaler.
+# Chaque domaine entre aussi dans la liste légitime à la génération.
+ameli.fr
+antai.gouv.fr
+ants.gouv.fr
+caf.fr
+impots.gouv.fr
+urssaf.fr
