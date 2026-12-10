@@ -102,6 +102,18 @@ describe("L'analyse d'une URL", () => {
         "permutation-de-tld",
       );
     });
+
+    it("bloque un suffixe absorbé hors des extensions de confiance", () => {
+      expect(analyse(["ameli.fr"], "https://ameli-fr.com/")?.severite).toBe(
+        "blocage",
+      );
+    });
+
+    it("avertit seulement d'un suffixe absorbé sous une extension de confiance", () => {
+      expect(analyse(["belley.fr"], "https://belley-fr.fr/")?.severite).toBe(
+        "avertissement",
+      );
+    });
   });
 
   describe("sur un combosquat", () => {
@@ -119,6 +131,27 @@ describe("L'analyse d'une URL", () => {
       );
       expect(verdict?.domaineImite).toBe("belley.fr");
     });
+
+    it("bloque hors des extensions de confiance, même pour un domaine non institutionnel", () => {
+      const verdict = analyse(["ameli.fr"], "https://ameli-remboursement.com/");
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.classe).toBe("combosquat");
+    });
+
+    it("avertit seulement sous une extension de confiance", () => {
+      expect(
+        analyse(["ameli.fr"], "https://ameli-remboursement.fr/")?.severite,
+      ).toBe("avertissement");
+    });
+
+    it.each(["ameli-gouv.com", "ameligouv.com", "amelifr.com", "ameli-gouvfr.com", "gouv-ameli.com"])(
+      "prend « gouv » ou « fr » dans le nom pour un indice : %s",
+      (domaine) => {
+        const verdict = analyse(["ameli.fr"], `https://${domaine}/`);
+        expect(verdict?.severite).toBe("blocage");
+        expect(verdict?.domaineImite).toBe("ameli.fr");
+      },
+    );
   });
 
   describe("sur une manipulation de séparateurs", () => {
