@@ -1,10 +1,10 @@
 import { squelette } from "./confusables.ts";
+import { distanceDeDamerauLevenshtein } from "./damerau-levenshtein.ts";
 import {
   chercheLesCandidats,
   sansSeparateurs,
   type IndexDeRecherche,
 } from "./index-de-recherche.ts";
-import { distanceDeLevenshtein } from "./levenshtein.ts";
 import type { DomaineNormalise } from "./normalisation.ts";
 import { indexeLeDomaine, scoreDeSuspicion } from "./score.ts";
 
@@ -247,7 +247,7 @@ const fauteDeFrappe = (
   for (const candidat of chercheLesCandidats(index, indexe)) {
     if (candidat.domaine === visite.domaineEnregistrable) continue;
 
-    const distance = distanceDeLevenshtein(
+    const distance = distanceDeDamerauLevenshtein(
       visite.domaineEnregistrable,
       candidat.domaine,
       DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE,
