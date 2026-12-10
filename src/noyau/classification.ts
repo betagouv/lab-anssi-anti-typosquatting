@@ -241,15 +241,15 @@ const fauteDeFrappe = (
     return null;
   }
 
-  const indexe = indexeLeDomaine(visite.domaineEnregistrable);
+  const visiteRamenee = squeletteDuNomDHote(visite.domaineEnregistrable);
   let meilleur: { domaine: string; distance: number } | null = null;
 
-  for (const candidat of chercheLesCandidats(index, indexe)) {
+  for (const candidat of chercheLesCandidats(index, indexeLeDomaine(visiteRamenee))) {
     if (candidat.domaine === visite.domaineEnregistrable) continue;
 
     const distance = distanceDeDamerauLevenshtein(
-      visite.domaineEnregistrable,
-      candidat.domaine,
+      visiteRamenee,
+      squeletteDuNomDHote(candidat.domaine),
       DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE,
     );
     if (distance > DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE) continue;

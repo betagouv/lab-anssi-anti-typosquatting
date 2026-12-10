@@ -142,6 +142,16 @@ describe("L'analyse d'une URL", () => {
       expect(verdict?.classe).toBe("distance-d-edition");
     });
 
+    it("ramène les homoglyphes avant de compter les écarts", () => {
+      const verdict = analyse(
+        ["service-public.fr"],
+        "https://servlce-pub1ic.fr/",
+      );
+      expect(verdict?.severite).toBe("avertissement");
+      expect(verdict?.classe).toBe("distance-d-edition");
+      expect(verdict?.domaineImite).toBe("service-public.fr");
+    });
+
     it("se tait sur un nom trop court pour être discriminant", () => {
       expect(analyse(["belley.fr"], "https://bellry.fr/")).toBeNull();
     });
