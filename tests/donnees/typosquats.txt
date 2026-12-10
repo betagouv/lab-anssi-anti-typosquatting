@@ -5,6 +5,8 @@ ameli.fr.compte-verification.com | ameli.fr | sous-domaine-trompeur | blocage
 belley.fr.com | belley.fr | sous-domaine-trompeur | blocage
 bеlley.fr | belley.fr | homoglyphe | blocage
 arneli.fr | ameli.fr | homoglyphe | blocage
+ɑmeli.fr | ameli.fr | homoglyphe | blocage
+impoтs.fr | impots.gouv.fr | homoglyphe | blocage
 impots.g0uv.fr | impots.gouv.fr | homoglyphe | blocage
 impots.xyz | impots.gouv.fr | permutation-de-tld | blocage
 mairie-belley-officiel.xyz | belley.fr | combosquat | blocage
