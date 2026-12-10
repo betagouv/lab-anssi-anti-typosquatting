@@ -11,9 +11,10 @@ const verdict = (severite: Verdict["severite"]): Verdict => ({
   scoreDeSuspicion: 0.9,
 });
 
-const analyse = (regles: Verdict | null): ResultatDeComparaison => ({
+const analyse = (regles: Verdict | null, domaineReconnu = false): ResultatDeComparaison => ({
   etat: "analyse",
   domaine: "connexion-securisee.com",
+  domaineReconnu,
   regles,
   modele: null,
 });
@@ -21,9 +22,21 @@ const analyse = (regles: Verdict | null): ResultatDeComparaison => ({
 const URL_BLOQUEE = "https://impots.gouv.fr.connexion-securisee.com/";
 
 describe("La présentation du résultat dans la popup", () => {
-  it("rassure quand aucune règle ne signale le domaine", () => {
-    const presentation = presenteLeResultat(analyse(null), null);
+  it("reconnaît un domaine de la liste", () => {
+    const presentation = presenteLeResultat(analyse(null, true), null);
     expect(presentation.type).toBe("success");
+    expect(presentation.titre).toBe("Site reconnu");
+    expect(presentation.description).toBe("connexion-securisee.com fait partie de notre liste de sites.");
+    expect(presentation.peutNaviguerQuandMeme).toBe(false);
+  });
+
+  it("reste neutre sur un domaine inconnu qui n'imite aucun site de la liste", () => {
+    const presentation = presenteLeResultat(analyse(null), null);
+    expect(presentation.type).toBe("neutre");
+    expect(presentation.titre).toBe("Pas d’information sur ce site");
+    expect(presentation.description).toBe(
+      "connexion-securisee.com n’est pas un site de notre liste, et il ne ressemble à aucun d’eux.",
+    );
     expect(presentation.peutNaviguerQuandMeme).toBe(false);
   });
 

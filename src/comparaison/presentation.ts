@@ -2,7 +2,7 @@ import type { ResultatDeComparaison } from "../arriere-plan/comparaison.ts";
 import { MOTIFS } from "../commun/motifs.ts";
 import type { PredictionDuModele } from "../noyau/modele/prediction.ts";
 
-export type TypeDAlerte = "info" | "success" | "warning" | "error";
+export type TypeDAlerte = "info" | "neutre" | "success" | "warning" | "error";
 
 export interface Detail {
   readonly libelle: string;
@@ -77,11 +77,21 @@ export const presenteLeResultat = (
     : [{ libelle: "Adresse bloquée", valeur: urlBloquee }];
   const modele = detailsDuModele(resultat.modele);
 
-  if (verdict === null) {
+  if (verdict === null && resultat.domaineReconnu) {
     return {
       type: "success",
-      titre: "Aucune imitation détectée",
-      description: `${resultat.domaine} n’imite aucun site public de notre liste.`,
+      titre: "Site reconnu",
+      description: `${resultat.domaine} fait partie de notre liste de sites.`,
+      details: [domaine, { libelle: "Règles", valeur: "Domaine de la liste" }, ...modele],
+      peutNaviguerQuandMeme: false,
+    };
+  }
+
+  if (verdict === null) {
+    return {
+      type: "neutre",
+      titre: "Pas d’information sur ce site",
+      description: `${resultat.domaine} n’est pas un site de notre liste, et il ne ressemble à aucun d’eux.`,
       details: [domaine, { libelle: "Règles", valeur: "Aucune alerte" }, ...modele],
       peutNaviguerQuandMeme: false,
     };

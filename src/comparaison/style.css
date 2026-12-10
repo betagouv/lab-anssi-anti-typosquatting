@@ -34,6 +34,7 @@
   --bordure: #ddd;
   --texte-secondaire: #3a3a3a;
   --info: #0063cb;
+  --neutre: #666;
   --succes: #18753c;
   --avertissement: #b34000;
   --erreur: #ce0500;
@@ -96,6 +97,11 @@ main {
   background: #fff;
   mask: var(--icone-de-l-alerte) center / contain no-repeat;
   content: "";
+}
+
+.alerte--neutre {
+  --couleur-de-l-alerte: var(--neutre);
+  --icone-de-l-alerte: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2022C6.477%2022%202%2017.523%202%2012S6.477%202%2012%202s10%204.477%2010%2010-4.477%2010-10%2010Zm-1-7v2h2v-2h-2Zm2-1.645A3.502%203.502%200%200%200%2012%206.5a3.501%203.501%200%200%200-3.433%202.813l1.962.393A1.5%201.5%200%201%201%2012%2011.5a1%201%200%200%200-1%201V14h2v-.645Z%22/%3E%3C/svg%3E");
 }
 
 .alerte--success {
