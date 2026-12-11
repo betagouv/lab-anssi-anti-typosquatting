@@ -104,8 +104,8 @@ uniquement à l'ouverture de la fenêtre.
 Les homoglyphes sont ramenés à leur forme latine par les [confusables Unicode][uts39]
 (UTS #39, version 18.0.0). Le fichier `confusables.txt` est versionné tel quel dans
 `donnees/snapshots/unicode-confusables.txt` ; `npm run genere:confusables` en tire `src/noyau/confusables-unicode.ts`,
-qui ne garde que les 461 caractères admis dans un nom de domaine et ramenés à des lettres
-ou chiffres ASCII. Quelques lettres qu'Unicode rattache à une lettre latine rare (`к`,
+qui ne garde que les 1 792 caractères ramenés à des lettres ou chiffres ASCII. Le filtre
+ne dépend que du snapshot, pas de la version de Node ou d'Unicode de la machine qui génère. Quelques lettres qu'Unicode rattache à une lettre latine rare (`к`,
 `т`, `м`, `ε`…) et les confusions entre caractères ASCII (`0`/`o`, `rn`/`m`) sont
 ajoutées à la main dans `src/noyau/confusables.ts`. Pour passer à une nouvelle version
 d'Unicode, remplacer le snapshot et relancer la commande ; un test vérifie que la table

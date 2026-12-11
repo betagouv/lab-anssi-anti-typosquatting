@@ -1,12 +1,9 @@
-import punycode from "punycode.js";
-
 export interface Confusable {
   readonly caractere: string;
   readonly ramene: string;
 }
 
-const ETIQUETTE_TEMOIN = (caractere: string): string => `x${caractere}x`;
-const CIBLE_ASCII = /^[a-z0-9]+$/;
+const CIBLE_EN_LETTRES_OU_CHIFFRES_ASCII = /^[A-Za-z0-9]+$/;
 
 const caractereDesPointsDeCode = (pointsDeCode: string): string =>
   String.fromCodePoint(
@@ -29,27 +26,15 @@ const POINT_DE_CODE_ASCII_MAXIMAL = 0x7f;
 const estAscii = (texte: string): boolean =>
   [...texte].every((caractere) => caractere.codePointAt(0)! <= POINT_DE_CODE_ASCII_MAXIMAL);
 
-export const resteTelQuelDansUnNomDeDomaine = (caractere: string): boolean => {
-  const etiquette = ETIQUETTE_TEMOIN(caractere);
-  try {
-    const [etiquetteEncodee] = new URL(`https://${etiquette}.fr`).hostname.split(".");
-    return punycode.toUnicode(etiquetteEncodee ?? "") === etiquette;
-  } catch {
-    return false;
-  }
-};
-
 export const filtreLesConfusablesDesNomsDeDomaine = (
   confusables: readonly Confusable[],
 ): Confusable[] =>
   confusables
-    .map(({ caractere, ramene }) => ({ caractere, ramene: ramene.toLowerCase() }))
     .filter(
       ({ caractere, ramene }) =>
-        !estAscii(caractere) &&
-        CIBLE_ASCII.test(ramene) &&
-        resteTelQuelDansUnNomDeDomaine(caractere),
+        !estAscii(caractere) && CIBLE_EN_LETTRES_OU_CHIFFRES_ASCII.test(ramene),
     )
+    .map(({ caractere, ramene }) => ({ caractere, ramene: ramene.toLowerCase() }))
     .sort((gauche, droite) => gauche.caractere.codePointAt(0)! - droite.caractere.codePointAt(0)!);
 
 const enSequenceDEchappement = (texte: string): string =>

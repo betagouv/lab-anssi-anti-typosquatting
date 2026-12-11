@@ -27,7 +27,7 @@ describe("Le filtre des confusables", () => {
   const filtre = (caractere: string, ramene: string) =>
     filtreLesConfusablesDesNomsDeDomaine([{ caractere, ramene }]);
 
-  it("garde un caractère admis dans un nom de domaine qui se ramène à l'ASCII", () => {
+  it("garde un caractère qui se ramène à des lettres ou chiffres ASCII", () => {
     expect(filtre("а", "a")).toEqual([{ caractere: "а", ramene: "a" }]);
   });
 
@@ -38,10 +38,6 @@ describe("Le filtre des confusables", () => {
   it("écarte les caractères ASCII, laissés aux règles écrites à la main", () => {
     expect(filtre("m", "rn")).toEqual([]);
     expect(filtre("0", "O")).toEqual([]);
-  });
-
-  it("écarte un caractère que le navigateur convertit avant la navigation", () => {
-    expect(filtre("ａ", "a")).toEqual([]);
   });
 
   it("écarte une forme ramenée qui n'est pas en ASCII", () => {
