@@ -2,6 +2,7 @@ import browser from "webextension-polyfill";
 
 import domainesExclusBruts from "../donnees/domaines-exclus.txt?raw";
 import domainesLegitimesBruts from "../donnees/domaines-legitimes.txt?raw";
+import servicesPrioritairesBruts from "../donnees/services-prioritaires.txt?raw";
 import { analyseLUrl, type Verdict } from "../noyau/detection.ts";
 import {
   construisLIndexDeRecherche,
@@ -11,6 +12,7 @@ import { litLaListeDeDomaines } from "../noyau/liste-de-domaines.ts";
 import {
   normaliseLUrl,
   normaliseLeNomDHote,
+  type DomaineNormalise,
 } from "../noyau/normalisation.ts";
 import { autoriseLeDomaine, domainesAutorises } from "./exceptions.ts";
 import { MODE_D_ALERTE } from "./configuration.ts";
@@ -38,6 +40,7 @@ let indexDeRecherche: IndexDeRecherche | null = null;
 const indexDesDomainesLegitimes = (): IndexDeRecherche => {
   indexDeRecherche ??= construisLIndexDeRecherche(
     litLaListeDeDomaines(domainesLegitimesBruts),
+    litLaListeDeDomaines(servicesPrioritairesBruts),
   );
   return indexDeRecherche;
 };
@@ -91,10 +94,17 @@ const etatDeLaPageDAlerte = (url: string): EtatDeLOnglet => ({
   domaineImite: new URL(url).searchParams.get("domaineImite") ?? "",
 });
 
+const estUnDomaineReconnu = (visite: DomaineNormalise): boolean =>
+  indexDesDomainesLegitimes().domaines.has(visite.domaineEnregistrable);
+
 const etatDeLUrl = (url: string): EtatDeLOnglet => {
   if (estLaPageDAlerte(url)) return etatDeLaPageDAlerte(url);
-  if (normaliseLUrl(url) === null) return ETAT_NEUTRE;
-  return etatDuVerdict(analyseLUrl(indexDesDomainesLegitimes(), domainesExclus, url));
+  const visite = normaliseLUrl(url);
+  if (visite === null) return ETAT_NEUTRE;
+  return etatDuVerdict(
+    analyseLUrl(indexDesDomainesLegitimes(), domainesExclus, url),
+    estUnDomaineReconnu(visite),
+  );
 };
 
 const afficheLEtatSansBloquer = async (idDeLOnglet: number, etat: EtatDeLOnglet): Promise<void> => {
@@ -139,7 +149,7 @@ const traiteLaNavigationAvantChargement = async (navigation: Navigation): Promis
   }
 
   const verdict = analyseLUrl(indexDesDomainesLegitimes(), domainesExclus, navigation.url);
-  const etat = etatDuVerdict(verdict);
+  const etat = etatDuVerdict(verdict, estUnDomaineReconnu(visite));
   etatPrevuParOnglet.set(navigation.tabId, { urlDemandee: navigation.url, etat });
 
   if (verdict?.severite !== "blocage") return;

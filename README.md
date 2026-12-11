@@ -31,6 +31,7 @@ Pour charger l'extension à la main : `npm run build:all`, puis
 | `npm run test:complet` | Tests, liste légitime entière — ce que lance la CI |
 | `npm run typecheck` / `lint` | TypeScript strict, ESLint typé |
 | `npm run genere:domaines` | Régénère la liste légitime |
+| `npm run genere:confusables` | Régénère la table des homoglyphes Unicode |
 | `npm run lint:ext` | `web-ext lint` sur le paquet Firefox |
 
 ## Comment ça marche
@@ -39,7 +40,7 @@ Pour charger l'extension à la main : `npm run build:all`, puis
 son domaine enregistrable — `www.belley.fr` et `mairie.belley.fr` deviennent `belley.fr` —
 puis comparé à une liste de domaines publics embarquée dans le paquet.
 
-Un index inversé de bigrammes ramène les 27 633 comparaisons à environ 252 candidats
+Un index inversé de bigrammes ramène les 27 634 comparaisons à environ 252 candidats
 avant tout calcul de distance. Compter : 250 ms pour construire l'index une fois par
 vie du service worker, puis 1 à 2 ms par navigation.
 
@@ -52,9 +53,24 @@ blocage ou du simple avertissement :
 | Homoglyphe | `аmeli.fr` (cyrillique), `impots.g0uv.fr`, `arneli.fr` | Blocage |
 | Permutation de TLD | `impots.xyz`, `belley.xyz` | Blocage |
 | Permutation de TLD entre extensions de confiance | `belley.com` | Avertissement |
-| Combosquat | `mairie-belley-officiel.xyz` | Selon l'extension |
+| Permutation de TLD, suffixe collé dans le nom | `ameli-fr.com` | Blocage hors des extensions de confiance |
+| Combosquat : mot d'hameçonnage, « gouv » ou « fr » dans le nom | `mairie-belley-officiel.xyz`, `ameli-gouv.com` | Blocage hors des extensions de confiance |
 | Manipulation de séparateurs | `agglosaintnazaire.fr` | Avertissement |
-| Distance d'édition | `service-publlic.fr` | Avertissement |
+| Distance d'édition, homoglyphes ramenés (une inversion de deux lettres compte pour un écart) | `service-publlic.fr`, `service-pubilc.fr`, `servlce-pub1ic.fr` | Avertissement |
+| Distance d'édition sur un service prioritaire au nom court | `imp0t.fr`, `imp0t-gouv.com`, `caf-paiement.com` | Avertissement, blocage avec indice hors des extensions de confiance |
+
+Les services de `src/donnees/services-prioritaires.txt` sont protégés même sous 8
+caractères, avec un écart toléré qui dépend de la longueur de leur nom et de la
+présence d'un indice (mot d'hameçonnage, « gouv » ou « fr » dans le nom, extension à
+risque) :
+
+| Nom du service | Sans indice | Avec indice |
+|---|---|---|
+| 6 lettres et plus (`impots`, `urssaf`) | 1 écart | 1 écart |
+| 5 lettres (`ameli`, `antai`) | rien | 1 écart |
+| 4 lettres et moins (`caf`, `ants`) | rien | homoglyphes seuls |
+
+Ainsi `cat.fr`, `amelie.fr` ou `car-paiement.com` ne sont pas signalés.
 
 Un **blocage** interrompt la navigation avant toute redirection : l'onglet revient à la
 page précédente, un badge est posé et la popup de l'extension s'ouvre sur le domaine
@@ -64,23 +80,36 @@ où un blocage remplace la page par un interstitiel, reste disponible : passer
 `MODE_D_ALERTE` à `"page"` dans `src/arriere-plan/configuration.ts`.
 
 L'icône de l'extension reflète l'état de l'onglet, avec les couleurs système du DSFR :
-fond vert (`#18753C`) pour un domaine sans imitation détectée, orange (`#B34000`) pour
-un avertissement, rouge (`#CE0500`) avec un badge « ! » pour un blocage. Les pages qui
-ne sont pas du web gardent l'icône bleue d'origine. L'état est calculé avant le
-chargement puis appliqué une fois la navigation engagée : un domaine suspect qui
-redirige vers un autre site garde donc son icône orange. Les sources sont
-`ressources/icone-{sain,suspicion,alerte}.svg`, converties en PNG avec
+fond vert (`#18753C`) pour un site de la liste (« Site reconnu »), gris (`#666666`) pour
+un site hors de la liste qui n'en imite aucun (« Pas d'information sur ce site »),
+orange (`#B34000`) pour un avertissement, rouge (`#CE0500`) avec un badge « ! » pour un
+blocage. Les pages qui ne sont pas du web gardent l'icône bleue d'origine. L'état est
+calculé avant le chargement puis appliqué une fois la navigation engagée, en gardant le
+plus préoccupant des deux : un domaine suspect qui redirige vers un autre site garde son
+icône orange, et un site de la liste qui redirige vers un site inconnu passe au gris. Les
+sources sont `ressources/icone-{sain,inconnu,suspicion,alerte}.svg`, converties en PNG avec
 `inkscape ressources/icone-<etat>.svg --export-type=png -w <taille> -h <taille>
 --export-filename=public/icone/<etat>/<taille>.png`.
 
-Un clic sur l'icône ouvre la popup de l'onglet courant : une alerte (succès,
+Un clic sur l'icône ouvre la popup de l'onglet courant : une alerte (succès, neutre,
 avertissement ou erreur) résume le verdict des règles, et un accordéon « Détail de
 l'analyse » donne toutes les informations, y compris le résultat d'un modèle d'essai.
 Après une navigation interrompue, un bouton « Naviguer quand même » est proposé sous
-l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque. Le modèle a été entraîné sur les 27 633 domaines de la liste et des
+l'alerte. Ces composants imitent le DSFR en CSS, sans embarquer sa bibliothèque ;
+l'alerte neutre, que le DSFR ne propose pas, reprend sa forme en gris. Le modèle a été entraîné sur les 27 634 domaines de la liste et des
 exemples synthétiques ; son score est exploratoire. Les règles seules continuent de
 déclencher les blocages et avertissements. Le calcul est local et le modèle est chargé
 uniquement à l'ouverture de la fenêtre.
+
+Les homoglyphes sont ramenés à leur forme latine par les [confusables Unicode][uts39]
+(UTS #39, version 18.0.0). Le fichier `confusables.txt` est versionné tel quel dans
+`donnees/snapshots/unicode-confusables.txt` ; `npm run genere:confusables` en tire `src/noyau/confusables-unicode.ts`,
+qui ne garde que les 1 792 caractères ramenés à des lettres ou chiffres ASCII. Le filtre
+ne dépend que du snapshot, pas de la version de Node ou d'Unicode de la machine qui génère. Quelques lettres qu'Unicode rattache à une lettre latine rare (`к`,
+`т`, `м`, `ε`…) et les confusions entre caractères ASCII (`0`/`o`, `rn`/`m`) sont
+ajoutées à la main dans `src/noyau/confusables.ts`. Pour passer à une nouvelle version
+d'Unicode, remplacer le snapshot et relancer la commande ; un test vérifie que la table
+correspond au snapshot.
 
 Trois invariants : un domaine de la liste légitime n'est jamais signalé, un domaine
 explicitement exclu non plus, et le domaine désigné comme imité appartient toujours à la
@@ -99,7 +128,7 @@ L'entraînement, l'export du modèle d'essai et sa vérification sont décrits d
 npm run genere:domaines
 ```
 
-Le script part de trois sources, déclarées avec leur licence dans `donnees/sources.json` :
+Le script part de quatre sources, déclarées avec leur licence dans `donnees/sources.json` :
 
 - le fichier `urls.txt` du dépôt [`dinum/noms-de-domaine-organismes-secteur-public`][adullact],
   qui ne liste que des domaines répondant en HTTP 200. La forge bloque les scripts : le
@@ -108,11 +137,14 @@ Le script part de trois sources, déclarées avec leur licence dans `donnees/sou
   téléchargée à chaque génération ;
 - le [top 50 des marques les plus visitées en France][mediametrie] (Médiamétrie//NetRatings,
   juillet 2026), dont le domaine principal de chaque marque est saisi à la main dans
-  `donnees/sources/mediametrie-2026-07.csv`.
+  `donnees/sources/mediametrie-2026-07.csv` ;
+- les services publics les plus imités par l'hameçonnage, saisis à la main dans
+  `src/donnees/services-prioritaires.txt`. Leur nom est gardé même sous 4 caractères
+  (`caf.fr`), seuil qui écarte les autres sources.
 
 Il normalise les noms en domaine enregistrable, écarte les suffixes privés de la Public
 Suffix List et les plateformes listées dans `src/donnees/domaines-exclus.txt`. Résultat :
-27 633 domaines, 149 Ko compressés. Les plateformes de la liste d'exclusion écartent aussi
+27 634 domaines, 149 Ko compressés. Les plateformes de la liste d'exclusion écartent aussi
 des marques du classement (Google, Facebook, YouTube, Instagram, LinkedIn, X).
 
 `src/donnees/domaines-exclus.txt` est en revanche **maintenu à la main**. Il écarte les
@@ -128,7 +160,7 @@ La CI vérifie que la liste versionnée est identique à celle que produit le sc
 
 ## Ce que l'extension ne sait pas faire
 
-Les chiffres ci-dessous sont mesurés en évaluant chacun des 27 633 domaines de la liste
+Les chiffres ci-dessous sont mesurés en évaluant chacun des 27 634 domaines de la liste
 **comme s'il en était absent** — c'est-à-dire la situation d'un site public légitime que
 la liste ne couvre pas encore.
 
@@ -142,11 +174,14 @@ la liste ne couvre pas encore.
   collectivités dans le jeu de l'ANCT, dont la joignabilité n'est pas testée. Un site légitime absent peut
   donc être signalé, d'où le lien de signalement sur l'interstitiel.
 - **Les fautes de frappe sur les noms courts passent au travers.** La classe distance
-  d'édition exige une étiquette d'au moins 8 caractères : `amelii.fr` n'est pas détecté.
-  Abaisser ce seuil à 6 ferait passer les avertissements à tort de 8,2 % à 11,5 %.
+  d'édition exige une étiquette d'au moins 8 caractères, sauf pour les services
+  prioritaires : `bellry.fr` n'est pas détecté, ni `amelii.fr` sans indice. Abaisser ce
+  seuil à 6 ferait passer les avertissements à tort de 8,2 % à 11,5 %.
 
 ## Licence
 
 Apache-2.0. La police Marianne est distribuée avec le [DSFR][dsfr] sous licence Etalab 2.0.
+Les confusables Unicode sont distribués sous la licence Unicode (Unicode License v3).
 
 [dsfr]: https://github.com/GouvernementFR/dsfr
+[uts39]: https://www.unicode.org/reports/tr39/

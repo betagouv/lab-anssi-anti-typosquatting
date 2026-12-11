@@ -5,12 +5,14 @@ import type { Verdict } from "../noyau/detection.ts";
 export type EtatDeLOnglet =
   | { readonly niveau: "neutre" }
   | { readonly niveau: "sain" }
+  | { readonly niveau: "inconnu" }
   | { readonly niveau: "suspicion" | "alerte"; readonly domaineImite: string };
 
 export const ETAT_NEUTRE: EtatDeLOnglet = { niveau: "neutre" };
 export const ETAT_SAIN: EtatDeLOnglet = { niveau: "sain" };
+export const ETAT_INCONNU: EtatDeLOnglet = { niveau: "inconnu" };
 
-const GRAVITE = { neutre: 0, sain: 1, suspicion: 2, alerte: 3 } as const;
+const GRAVITE = { neutre: 0, sain: 1, inconnu: 2, suspicion: 3, alerte: 4 } as const;
 
 const ROUGE_ERREUR_DSFR = "#CE0500";
 const TITRE_PAR_DEFAUT = "Détection de typosquatting";
@@ -22,12 +24,16 @@ const icones = (dossier: string): Record<number, string> =>
 const DOSSIER_DES_ICONES = {
   neutre: "/icone",
   sain: "/icone/sain",
+  inconnu: "/icone/inconnu",
   suspicion: "/icone/suspicion",
   alerte: "/icone/alerte",
 } as const;
 
-export const etatDuVerdict = (verdict: Verdict | null): EtatDeLOnglet => {
-  if (verdict === null) return ETAT_SAIN;
+export const etatDuVerdict = (
+  verdict: Verdict | null,
+  domaineReconnu: boolean,
+): EtatDeLOnglet => {
+  if (verdict === null) return domaineReconnu ? ETAT_SAIN : ETAT_INCONNU;
   return {
     niveau: verdict.severite === "blocage" ? "alerte" : "suspicion",
     domaineImite: verdict.domaineImite,
@@ -41,7 +47,8 @@ const titreDeLEtat = (etat: EtatDeLOnglet): string => {
   if (etat.niveau === "suspicion" || etat.niveau === "alerte") {
     return `Ce domaine ressemble à ${etat.domaineImite}`;
   }
-  if (etat.niveau === "sain") return "Aucune imitation détectée";
+  if (etat.niveau === "sain") return "Site reconnu";
+  if (etat.niveau === "inconnu") return "Pas d’information sur ce site";
   return TITRE_PAR_DEFAUT;
 };
 

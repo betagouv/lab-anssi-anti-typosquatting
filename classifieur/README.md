@@ -50,7 +50,7 @@ Train, la prédiction locale et l'extension emploient la même recherche de cand
 
 ## Flux de l'entraînement
 
-Des sources publiques jusqu'au modèle embarqué. Les cylindres sont des fichiers, les rectangles des transformations (commande npm entre parenthèses). Sont versionnés : le manifeste des sources, le snapshot Adullact, le fichier des marques Médiamétrie, la liste légitime et sa provenance, la liste des plateformes exclues, le registre et le modèle exporté. `donnees-sources/` et `classifieur/resultats/` sont régénérables et ignorés par Git.
+Des sources publiques jusqu'au modèle embarqué. Les cylindres sont des fichiers, les rectangles des transformations (commande npm entre parenthèses). Sont versionnés : le manifeste des sources, le snapshot Adullact, le fichier des marques Médiamétrie, la liste des services prioritaires, la liste légitime et sa provenance, la liste des plateformes exclues, le registre et le modèle exporté. `donnees-sources/` et `classifieur/resultats/` sont régénérables et ignorés par Git.
 
 ```mermaid
 flowchart TD
@@ -230,7 +230,7 @@ Ici, `valide` signifie seulement qu'aucune proximité trompeuse suffisante n'a �
 
 ## Exporter le modèle d'essai pour l'extension
 
-La version embarquée est entraînée sur toute la liste légitime (`--limite=0`, 27 633 domaines sources, 273 763 exemples), graine `20260917`, 25 époques demandées, lots de 256 : `npm run classifieur:reentrainer -- --limite=0 --epoques=25 --taille-du-lot=256`. L'arrêt anticipé a retenu la 3e époque. Après un entraînement et son évaluation :
+La version embarquée est entraînée sur toute la liste légitime (`--limite=0`, 27 634 domaines sources, 273 773 exemples), graine `20260917`, 25 époques demandées, lots de 256 : `npm run classifieur:reentrainer -- --limite=0 --epoques=25 --taille-du-lot=256`. L'arrêt anticipé a retenu la 3e époque. Après un entraînement et son évaluation :
 
 ```bash
 npm run classifieur:essai

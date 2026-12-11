@@ -1,16 +1,19 @@
 import { squelette } from "./confusables.ts";
+import { distanceDeDamerauLevenshtein } from "./damerau-levenshtein.ts";
 import {
   chercheLesCandidats,
   sansSeparateurs,
   type IndexDeRecherche,
+  type ServicePrioritaire,
 } from "./index-de-recherche.ts";
-import { distanceDeLevenshtein } from "./levenshtein.ts";
 import type { DomaineNormalise } from "./normalisation.ts";
 import { indexeLeDomaine, scoreDeSuspicion } from "./score.ts";
 
 const LONGUEUR_MINIMALE_POUR_UNE_INCLUSION = 5;
 const LONGUEUR_MINIMALE_POUR_UNE_FAUTE_DE_FRAPPE = 8;
 const DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE = 1;
+const LONGUEUR_MINIMALE_DUN_SERVICE_RECONNU_SANS_INDICE = 6;
+const LONGUEUR_MINIMALE_DUN_SERVICE_POUR_TOLERER_UN_ECART = 5;
 const LONGUEUR_MAXIMALE_DUNE_SEQUENCE_DE_LABELS = 4;
 
 const MOTS_DHAMECONNAGE: ReadonlySet<string> = new Set([
@@ -19,6 +22,8 @@ const MOTS_DHAMECONNAGE: ReadonlySet<string> = new Set([
   "verifier", "support", "assistance", "alerte", "urgent", "remboursement",
   "amende", "actualisation", "authentification", "identification", "portail",
 ]);
+
+const MARQUEURS_D_EXTENSION_DE_CONFIANCE: readonly string[] = ["gouv", "fr"];
 
 const SUFFIXES_INSTITUTIONNELS: ReadonlySet<string> = new Set([
   "gouv.fr", "gouv.nc", "gouv.pf", "asso.fr",
@@ -155,37 +160,71 @@ const suffixeAbsorbeDansLEtiquette = (
 const suffixeDe = (domaine: string): string =>
   domaine.slice(domaine.indexOf(".") + 1);
 
+const estHorsDesExtensionsDeConfiance = (visite: DomaineNormalise): boolean =>
+  !SUFFIXES_DE_CONFIANCE.has(visite.suffixe);
+
+const selonLExtension = (
+  visite: DomaineNormalise,
+  domaineImite: string,
+): Reconnaissance | null =>
+  estHorsDesExtensionsDeConfiance(visite)
+    ? bloque(domaineImite)
+    : avertit(domaineImite);
+
 const permutationDeTld = (
   index: IndexDeRecherche,
   visite: DomaineNormalise,
 ): Reconnaissance | null => {
-  const imite =
-    premierDomaineLegitime(
-      index.parEtiquette,
-      visite.etiquette,
-      visite.domaineEnregistrable,
-    ) ?? suffixeAbsorbeDansLEtiquette(index, visite);
+  const memeEtiquette = premierDomaineLegitime(
+    index.parEtiquette,
+    visite.etiquette,
+    visite.domaineEnregistrable,
+  );
 
-  if (imite === null) return null;
+  if (memeEtiquette !== null) {
+    const usurpeUneInstitution =
+      SUFFIXES_INSTITUTIONNELS.has(suffixeDe(memeEtiquette)) &&
+      estHorsDesExtensionsDeConfiance(visite);
 
-  const usurpeUneInstitution =
-    SUFFIXES_INSTITUTIONNELS.has(suffixeDe(imite)) &&
-    !SUFFIXES_DE_CONFIANCE.has(visite.suffixe);
+    return usurpeUneInstitution || SUFFIXES_A_RISQUE.has(visite.suffixe)
+      ? bloque(memeEtiquette)
+      : avertit(memeEtiquette);
+  }
 
-  return usurpeUneInstitution || SUFFIXES_A_RISQUE.has(visite.suffixe)
-    ? bloque(imite)
-    : avertit(imite);
+  const suffixeAbsorbe = suffixeAbsorbeDansLEtiquette(index, visite);
+  return suffixeAbsorbe === null
+    ? null
+    : selonLExtension(visite, suffixeAbsorbe);
 };
+
+const detacheLesMarqueursColles = (token: string): string[] => {
+  for (const marqueur of MARQUEURS_D_EXTENSION_DE_CONFIANCE) {
+    if (token.length > marqueur.length && token.endsWith(marqueur)) {
+      return [
+        ...detacheLesMarqueursColles(token.slice(0, -marqueur.length)),
+        marqueur,
+      ];
+    }
+  }
+  return [token];
+};
+
+const tokensDeLEtiquette = (etiquette: string): string[] => {
+  const tokens = etiquette.split("-");
+  const dernier = tokens.pop()!;
+  return [...tokens, ...detacheLesMarqueursColles(dernier)];
+};
+
+const estUnIndiceDImitation = (token: string): boolean =>
+  MOTS_DHAMECONNAGE.has(token) ||
+  MARQUEURS_D_EXTENSION_DE_CONFIANCE.includes(token);
 
 const combosquat = (
   index: IndexDeRecherche,
   visite: DomaineNormalise,
 ): Reconnaissance | null => {
-  const tokens = visite.etiquette.split("-");
-  const contientUnMotDHameconnage = tokens.some((token) =>
-    MOTS_DHAMECONNAGE.has(token),
-  );
-  if (!contientUnMotDHameconnage) return null;
+  const tokens = tokensDeLEtiquette(visite.etiquette);
+  if (!tokens.some(estUnIndiceDImitation)) return null;
 
   const inclusions: string[] = [];
   for (let debut = 0; debut < tokens.length; debut++) {
@@ -193,7 +232,7 @@ const combosquat = (
       const inclusion = tokens.slice(debut, fin).join("-");
       if (inclusion === visite.etiquette) continue;
       if (inclusion.length < LONGUEUR_MINIMALE_POUR_UNE_INCLUSION) continue;
-      if (MOTS_DHAMECONNAGE.has(inclusion)) continue;
+      if (estUnIndiceDImitation(inclusion)) continue;
       if (MOTS_GENERIQUES.has(inclusion)) continue;
       inclusions.push(inclusion);
     }
@@ -207,15 +246,7 @@ const combosquat = (
       inclusion,
       visite.domaineEnregistrable,
     );
-    if (imite === null) continue;
-
-    const usurpeUneInstitution =
-      SUFFIXES_INSTITUTIONNELS.has(suffixeDe(imite)) &&
-      !SUFFIXES_DE_CONFIANCE.has(visite.suffixe);
-
-    return usurpeUneInstitution || SUFFIXES_A_RISQUE.has(visite.suffixe)
-      ? bloque(imite)
-      : avertit(imite);
+    if (imite !== null) return selonLExtension(visite, imite);
   }
 
   return null;
@@ -233,6 +264,13 @@ const separateur = (
     ),
   );
 
+const telQuel = (domaine: string): string => domaine;
+
+const FORMES_COMPAREES: readonly ((domaine: string) => string)[] = [
+  telQuel,
+  squeletteDuNomDHote,
+];
+
 const fauteDeFrappe = (
   index: IndexDeRecherche,
   visite: DomaineNormalise,
@@ -241,25 +279,82 @@ const fauteDeFrappe = (
     return null;
   }
 
-  const indexe = indexeLeDomaine(visite.domaineEnregistrable);
   let meilleur: { domaine: string; distance: number } | null = null;
 
-  for (const candidat of chercheLesCandidats(index, indexe)) {
-    if (candidat.domaine === visite.domaineEnregistrable) continue;
+  for (const forme of FORMES_COMPAREES) {
+    const visiteSousCetteForme = forme(visite.domaineEnregistrable);
 
-    const distance = distanceDeLevenshtein(
-      visite.domaineEnregistrable,
-      candidat.domaine,
-      DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE,
-    );
-    if (distance > DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE) continue;
+    for (const candidat of chercheLesCandidats(index, indexeLeDomaine(visiteSousCetteForme))) {
+      if (candidat.domaine === visite.domaineEnregistrable) continue;
 
-    if (meilleur === null || distance < meilleur.distance) {
-      meilleur = { domaine: candidat.domaine, distance };
+      const distance = distanceDeDamerauLevenshtein(
+        visiteSousCetteForme,
+        forme(candidat.domaine),
+        DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE,
+      );
+      if (distance > DISTANCE_MAXIMALE_DUNE_FAUTE_DE_FRAPPE) continue;
+
+      if (meilleur === null || distance < meilleur.distance) {
+        meilleur = { domaine: candidat.domaine, distance };
+      }
     }
   }
 
   return avertit(meilleur?.domaine ?? null);
+};
+
+const ecartTolerePour = (
+  service: ServicePrioritaire,
+  avecUnIndice: boolean,
+): number | null => {
+  const longueur = service.etiquetteRamenee.length;
+  if (!avecUnIndice) {
+    return longueur >= LONGUEUR_MINIMALE_DUN_SERVICE_RECONNU_SANS_INDICE ? 1 : null;
+  }
+  return longueur >= LONGUEUR_MINIMALE_DUN_SERVICE_POUR_TOLERER_UN_ECART ? 1 : 0;
+};
+
+const servicePrioritaireProche = (
+  index: IndexDeRecherche,
+  etiquetteRamenee: string,
+  avecUnIndice: boolean,
+): string | null =>
+  index.servicesPrioritaires.find((service) => {
+    const ecartTolere = ecartTolerePour(service, avecUnIndice);
+    return (
+      ecartTolere !== null &&
+      distanceDeDamerauLevenshtein(
+        etiquetteRamenee,
+        service.etiquetteRamenee,
+        ecartTolere,
+      ) <= ecartTolere
+    );
+  })?.domaine ?? null;
+
+const imitationDUnServicePrioritaire = (
+  index: IndexDeRecherche,
+  visite: DomaineNormalise,
+): Reconnaissance | null => {
+  const etiquetteRamenee = squelette(visite.etiquette);
+  const tokens = tokensDeLEtiquette(etiquetteRamenee);
+  const contientUnMotIndice = tokens.some(estUnIndiceDImitation);
+
+  if (!contientUnMotIndice) {
+    const sousUneExtensionARisque = SUFFIXES_A_RISQUE.has(visite.suffixe);
+    const imite = servicePrioritaireProche(
+      index,
+      etiquetteRamenee,
+      sousUneExtensionARisque,
+    );
+    return sousUneExtensionARisque ? bloque(imite) : avertit(imite);
+  }
+
+  for (const token of tokens.filter((token) => !estUnIndiceDImitation(token))) {
+    const imite = servicePrioritaireProche(index, token, true);
+    if (imite !== null) return selonLExtension(visite, imite);
+  }
+
+  return null;
 };
 
 const CLASSES: readonly {
@@ -274,6 +369,7 @@ const CLASSES: readonly {
   { classe: "permutation-de-tld", reconnait: permutationDeTld },
   { classe: "combosquat", reconnait: combosquat },
   { classe: "separateur", reconnait: separateur },
+  { classe: "distance-d-edition", reconnait: imitationDUnServicePrioritaire },
   { classe: "distance-d-edition", reconnait: fauteDeFrappe },
 ];
 

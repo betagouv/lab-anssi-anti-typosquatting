@@ -73,6 +73,19 @@ describe("L'analyse d'une URL", () => {
       );
     });
 
+    it("bloque un caractère que seule la table Unicode connaît", () => {
+      const verdict = analyse(["ameli.fr"], "https://\u0251meli.fr/");
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.classe).toBe("homoglyphe");
+      expect(verdict?.domaineImite).toBe("ameli.fr");
+    });
+
+    it("bloque un caractère que la table Unicode rattache à une lettre rare", () => {
+      const verdict = analyse(["impots.gouv.fr"], "https://impo\u0442s.fr/");
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.domaineImite).toBe("impots.gouv.fr");
+    });
+
     it("ne bloque pas une graphie accentuée légitime", () => {
       const verdict = analyse(["mairie-luce.fr"], "https://mairie-lucé.fr/");
       expect(verdict?.severite).not.toBe("blocage");
@@ -102,6 +115,18 @@ describe("L'analyse d'une URL", () => {
         "permutation-de-tld",
       );
     });
+
+    it("bloque un suffixe absorbé hors des extensions de confiance", () => {
+      expect(analyse(["ameli.fr"], "https://ameli-fr.com/")?.severite).toBe(
+        "blocage",
+      );
+    });
+
+    it("avertit seulement d'un suffixe absorbé sous une extension de confiance", () => {
+      expect(analyse(["belley.fr"], "https://belley-fr.fr/")?.severite).toBe(
+        "avertissement",
+      );
+    });
   });
 
   describe("sur un combosquat", () => {
@@ -119,6 +144,27 @@ describe("L'analyse d'une URL", () => {
       );
       expect(verdict?.domaineImite).toBe("belley.fr");
     });
+
+    it("bloque hors des extensions de confiance, même pour un domaine non institutionnel", () => {
+      const verdict = analyse(["ameli.fr"], "https://ameli-remboursement.com/");
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.classe).toBe("combosquat");
+    });
+
+    it("avertit seulement sous une extension de confiance", () => {
+      expect(
+        analyse(["ameli.fr"], "https://ameli-remboursement.fr/")?.severite,
+      ).toBe("avertissement");
+    });
+
+    it.each(["ameli-gouv.com", "ameligouv.com", "amelifr.com", "ameli-gouvfr.com", "gouv-ameli.com"])(
+      "prend « gouv » ou « fr » dans le nom pour un indice : %s",
+      (domaine) => {
+        const verdict = analyse(["ameli.fr"], `https://${domaine}/`);
+        expect(verdict?.severite).toBe("blocage");
+        expect(verdict?.domaineImite).toBe("ameli.fr");
+      },
+    );
   });
 
   describe("sur une manipulation de séparateurs", () => {
@@ -142,8 +188,87 @@ describe("L'analyse d'une URL", () => {
       expect(verdict?.classe).toBe("distance-d-edition");
     });
 
+    it("ramène les homoglyphes avant de compter les écarts", () => {
+      const verdict = analyse(
+        ["service-public.fr"],
+        "https://servlce-pub1ic.fr/",
+      );
+      expect(verdict?.severite).toBe("avertissement");
+      expect(verdict?.classe).toBe("distance-d-edition");
+      expect(verdict?.domaineImite).toBe("service-public.fr");
+    });
+
+    it("compte aussi l'écart sans ramener les homoglyphes, qu'une omission peut créer", () => {
+      const verdict = analyse(["mairie-ranspach.fr"], "https://mairie-rnspach.fr/");
+      expect(verdict?.classe).toBe("distance-d-edition");
+      expect(verdict?.domaineImite).toBe("mairie-ranspach.fr");
+    });
+
     it("se tait sur un nom trop court pour être discriminant", () => {
       expect(analyse(["belley.fr"], "https://bellry.fr/")).toBeNull();
+    });
+  });
+
+  describe("sur un service prioritaire au nom court", () => {
+    const PRIORITAIRES = ["impots.gouv.fr", "ameli.fr", "caf.fr"];
+    const analyseAvecPrioritaires = (url: string) =>
+      analyseLUrl(
+        construisLIndexDeRecherche([...PRIORITAIRES, "belley.fr"], PRIORITAIRES),
+        SANS_EXCLUSION,
+        url,
+      );
+
+    it.each(["imp0t.fr", "imptos.fr", "impot.com"])(
+      "avertit d'un seul écart sans autre indice, à partir de 6 lettres : %s",
+      (domaine) => {
+        const verdict = analyseAvecPrioritaires(`https://${domaine}/`);
+        expect(verdict?.severite).toBe("avertissement");
+        expect(verdict?.classe).toBe("distance-d-edition");
+        expect(verdict?.domaineImite).toBe("impots.gouv.fr");
+      },
+    );
+
+    it.each([
+      ["imp0t-gouv.com", "impots.gouv.fr"],
+      ["impot-paiement.com", "impots.gouv.fr"],
+      ["ame1i-paiement.com", "ameli.fr"],
+      ["amelli-gouv.com", "ameli.fr"],
+      ["caf-paiement.com", "caf.fr"],
+      ["cаf-paiement.com", "caf.fr"],
+      ["imp0t.xyz", "impots.gouv.fr"],
+    ])("bloque avec un indice hors des extensions de confiance : %s", (domaine, imite) => {
+      const verdict = analyseAvecPrioritaires(`https://${domaine}/`);
+      expect(verdict?.severite).toBe("blocage");
+      expect(verdict?.domaineImite).toBe(imite);
+    });
+
+    it("avertit seulement avec un indice sous une extension de confiance", () => {
+      expect(analyseAvecPrioritaires("https://caf-paiement.fr/")?.severite).toBe(
+        "avertissement",
+      );
+    });
+
+    it.each(["amelie.fr", "cat.fr", "cafe.fr"])(
+      "exige un indice sous 6 lettres : %s",
+      (domaine) => {
+        expect(analyseAvecPrioritaires(`https://${domaine}/`)).toBeNull();
+      },
+    );
+
+    it.each(["car-paiement.com", "c4f-paiement.com"])(
+      "ne tolère que les homoglyphes jusqu'à 4 lettres, même avec un indice : %s",
+      (domaine) => {
+        expect(analyseAvecPrioritaires(`https://${domaine}/`)).toBeNull();
+      },
+    );
+
+    it("ne cherche pas le service dans un nom composé sans indice", () => {
+      expect(analyseAvecPrioritaires("https://cat-photos.com/")).toBeNull();
+    });
+
+    it("laisse les autres noms courts aux seuils habituels", () => {
+      expect(analyseAvecPrioritaires("https://bellry.fr/")).toBeNull();
+      expect(analyseAvecPrioritaires("https://bellry-paiement.com/")).toBeNull();
     });
   });
 });
