@@ -25,7 +25,7 @@ export function genereLeManifeste(): Record<string, unknown> {
     version: paquet.version,
     description: paquet.description,
 
-    permissions: ["webNavigation", "tabs", "storage", "notifications"],
+    permissions: ["webNavigation", "tabs", "storage"],
     host_permissions: ["<all_urls>"],
 
     "{{chrome}}.background": {
