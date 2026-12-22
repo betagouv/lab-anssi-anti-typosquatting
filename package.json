@@ -1,6 +1,6 @@
 {
   "name": "typosquatting-detector",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Extension navigateur de détection des sites frauduleux utilisant du typosquatting",
   "license": "Apache-2.0",
   "private": true,
