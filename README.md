@@ -102,13 +102,14 @@ déclencher les blocages et avertissements. Le calcul est local et le modèle es
 uniquement à l'ouverture de la fenêtre.
 
 Les homoglyphes sont ramenés à leur forme latine par les [confusables Unicode][uts39]
-(UTS #39, version 18.0.0). Le fichier `confusables.txt` est versionné tel quel dans
-`donnees/snapshots/unicode-confusables.txt` ; `npm run genere:confusables` en tire `src/noyau/confusables-unicode.ts`,
+(UTS #39, version 18.0.0). Le fichier [`confusables.txt`][confusables-18] est versionné tel quel dans
+`donnees/snapshots/unicode-confusables.txt` (SHA-256 `6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92`) ; `npm run genere:confusables` en tire `src/noyau/confusables-unicode.ts`,
 qui ne garde que les 1 792 caractères ramenés à des lettres ou chiffres ASCII. Le filtre
 ne dépend que du snapshot, pas de la version de Node ou d'Unicode de la machine qui génère. Quelques lettres qu'Unicode rattache à une lettre latine rare (`к`,
 `т`, `м`, `ε`…) et les confusions entre caractères ASCII (`0`/`o`, `rn`/`m`) sont
 ajoutées à la main dans `src/noyau/confusables.ts`. Pour passer à une nouvelle version
-d'Unicode, remplacer le snapshot et relancer la commande ; un test vérifie que la table
+d'Unicode, remplacer le snapshot par le fichier du dossier de cette version dans
+[unicode-org/unicodetools][unicodetools-security] et relancer la commande ; un test vérifie que la table
 correspond au snapshot.
 
 Trois invariants : un domaine de la liste légitime n'est jamais signalé, un domaine
@@ -185,3 +186,5 @@ Les confusables Unicode sont distribués sous la licence Unicode (Unicode Licens
 
 [dsfr]: https://github.com/GouvernementFR/dsfr
 [uts39]: https://www.unicode.org/reports/tr39/
+[confusables-18]: https://www.unicode.org/Public/18.0.0/security/confusables.txt
+[unicodetools-security]: https://github.com/unicode-org/unicodetools/tree/main/unicodetools/data/security
